@@ -19,6 +19,7 @@ export function upload(file, onProgress) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('post', `${PLAYLIST_ENDPOINT}&act=add`);
+    xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
     xhr.onload = (e) => resolve(e.target.responseText);
     xhr.onerror = reject;
     xhr.upload.onprogress = onProgress;
@@ -33,7 +34,10 @@ export function vote(id, value) {
   return fetch(`${PLAYLIST_ENDPOINT}&act=vote`, {
     method: 'post',
     credentials: 'include',
-    body
+    body,
+    headers: {
+      'X-Requested-With': 'XMLHttpRequest'
+    }
   })
     .then((response) => {
       if (response.status >= 400) {
@@ -52,7 +56,10 @@ export function edit(id, artist, title) {
   return fetch(`${PLAYLIST_ENDPOINT}&act=edit`, {
     method: 'post',
     credentials: 'include',
-    body
+    body,
+    headers: {
+      'X-Requested-With': 'XMLHttpRequest'
+    }
   })
     .then((response) => {
       if (response.status >= 400) {

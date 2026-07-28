@@ -28,7 +28,10 @@ function sendPost(message, file, avatar, turnstileToken) {
   return fetch(`${CHAT_ENDPOINT}&act=post`, {
     method: 'POST',
     body: formdata,
-    credentials: 'include'
+    credentials: 'include',
+    headers: {
+      'X-Requested-With': 'XMLHttpRequest'
+    }
   }).then((response) => {
     if (response.status >= 400) {
       throw new Error('Bad response from server');
