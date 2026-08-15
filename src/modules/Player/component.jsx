@@ -226,7 +226,7 @@ export default class Player extends Component {
                       onClick={this.like.bind(this)}
                       size='small'
                       color='inherit'
-                      className={track?.voted === '1' ? 'player__like--active' : ''}
+                      className={track?.voted === 1 ? 'player__like--active' : ''}
                     >
                       <ThumbUpIcon fontSize='small' />
                     </IconButton>
@@ -234,7 +234,7 @@ export default class Player extends Component {
                       onClick={this.dislike.bind(this)}
                       size='small'
                       color='inherit'
-                      className={track?.voted === '-1' ? 'player__dislike--active' : ''}
+                      className={track?.voted === -1 ? 'player__dislike--active' : ''}
                     >
                       <ThumbDownIcon fontSize='small' />
                     </IconButton>
