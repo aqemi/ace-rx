@@ -50,6 +50,7 @@ export default class RightHeader extends Component {
             openSettings={this.props.openSettings}
             openLogPicker={this.props.openLogPicker}
             openBanManager={this.props.openBanManager}
+            openVisitorStats={this.props.openVisitorStats}
             openAdminLogin={this.props.openAdminLogin}
             displayAdminControls={this.props.displayAdminControls}
           />

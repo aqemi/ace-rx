@@ -11,6 +11,7 @@ import { reducer as lightbox } from './modules/Lightbox';
 import { reducer as settings } from './modules/Settings';
 import { reducer as logPicker } from './modules/LogPicker';
 import { reducer as banManager } from './modules/BanManager';
+import { reducer as visitorStats } from './modules/VisitorStats';
 import { reducer as adminLogin } from './modules/AdminLogin';
 
 const store = configureStore({
@@ -26,6 +27,7 @@ const store = configureStore({
     settings,
     logPicker,
     banManager,
+    visitorStats,
     adminLogin
   },
   // Listener middleware is prepended per RTK guidance.

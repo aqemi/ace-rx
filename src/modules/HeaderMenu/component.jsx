@@ -13,6 +13,7 @@ import GitHubIcon from '@mui/icons-material/GitHub';
 import EmailIcon from '@mui/icons-material/Email';
 import HistoryIcon from '@mui/icons-material/History';
 import BlockIcon from '@mui/icons-material/Block';
+import InsightsIcon from '@mui/icons-material/Insights';
 import LoginIcon from '@mui/icons-material/Login';
 
 const ADMIN_UNLOCK_TAPS = 7;
@@ -150,6 +151,19 @@ export default function HeaderMenu(props) {
               <BlockIcon />
             </ListItemIcon>
             <ListItemText>Управление банами</ListItemText>
+          </MenuItem>
+        )}
+        {props.displayAdminControls && (
+          <MenuItem
+            onClick={() => {
+              handleClose();
+              props.openVisitorStats();
+            }}
+          >
+            <ListItemIcon>
+              <InsightsIcon />
+            </ListItemIcon>
+            <ListItemText>Статистика посещений</ListItemText>
           </MenuItem>
         )}
         {loginUnlocked && !props.displayAdminControls && (

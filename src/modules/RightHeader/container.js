@@ -4,6 +4,7 @@ import { actions as chat } from '../Chat';
 import { actions as settings } from '../Settings';
 import { actions as logPicker } from '../LogPicker';
 import { actions as banManager } from '../BanManager';
+import { actions as visitorStats } from '../VisitorStats';
 import { actions as adminLogin } from '../AdminLogin';
 
 function mapStateToProps(state) {
@@ -20,6 +21,7 @@ const actions = {
   openSettings: settings.open,
   openLogPicker: logPicker.open,
   openBanManager: banManager.open,
+  openVisitorStats: visitorStats.open,
   openAdminLogin: adminLogin.open
 };
 
