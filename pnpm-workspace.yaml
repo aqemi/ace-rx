@@ -1,7 +1,13 @@
+packages:
+  - '.'
+  - 'api'
+
 allowBuilds:
   core-js: true
   core-js-pure: true
   es5-ext: false
   esbuild: true
   sharp: true
+  # `api` (Cloudflare Worker) — workerd downloads its platform binary on install.
+  workerd: true
 blockExoticSubdeps: true

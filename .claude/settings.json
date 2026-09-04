@@ -1,12 +1,20 @@
 {
   "permissions": {
     "allow": [
-      "Bash(pnpm build)",
+      "Bash(pnpm build *)",
       "Bash(pnpm dev)",
       "Bash(pnpm lint)",
       "Bash(pnpm preview)",
       "Bash(pnpm install *)",
       "Bash(git *)",
+      "Bash(pnpm api:dev)",
+      "Bash(pnpm api:test *)",
+      "Bash(pnpm api:typecheck)",
+      "Bash(pnpm --filter api *)",
+      "Bash(npx wrangler types)",
+      "Bash(npx wrangler dev *)",
+      "Bash(npx tsc *)",
+      "mcp__plugin_cloudflare_cloudflare-docs__search_cloudflare_documentation",
       "mcp__mui-mcp__useMuiDocs",
       "mcp__mui-mcp__fetchDocs",
       "WebFetch(domain:mui.com)",
@@ -41,10 +49,29 @@
       "mcp__plugin_chrome-devtools-mcp_chrome-devtools__performance_analyze_insight",
       "mcp__plugin_chrome-devtools-mcp_chrome-devtools__take_heapsnapshot"
     ],
-    "deny": []
+    "deny": [
+      "Read(*.vars)",
+      "Read(*.env)",
+      "Bash(pnpm api:deploy)",
+      "Bash(pnpm deploy *)",
+      "Bash(npx wrangler deploy *)",
+      "Bash(npx wrangler versions deploy *)",
+      "Bash(npx wrangler rollback *)",
+      "Bash(npx wrangler delete *)",
+      "Bash(npx wrangler secret *)"
+    ]
   },
   "enabledPlugins": {
     "frontend-design@claude-plugins-official": true,
-    "chrome-devtools-mcp@chrome-devtools-plugins": true
+    "chrome-devtools-mcp@chrome-devtools-plugins": true,
+    "cloudflare@cloudflare": true
+  },
+  "extraKnownMarketplaces": {
+    "cloudflare": {
+      "source": {
+        "source": "github",
+        "repo": "cloudflare/skills"
+      }
+    }
   }
 }

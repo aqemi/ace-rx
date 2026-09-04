@@ -6,6 +6,7 @@
     "@vitejs/plugin-react": "^6.0.3",
     "autoprefixer": "^10.5.2",
     "babel-plugin-react-compiler": "^1.0.0",
+    "concurrently": "^10.0.5",
     "eslint": "^8.57.1",
     "eslint-config-airbnb": "19.0.4",
     "eslint-plugin-import": "2.32.0",
@@ -21,10 +22,15 @@
   "scripts": {
     "build": "vite build",
     "preview": "vite preview --port 3000 --host --open",
-    "dev": "vite --port 3000 --host --open",
+    "dev": "concurrently -k -n web,api -c cyan,magenta \"pnpm dev:web\" \"pnpm api:dev\"",
+    "dev:web": "vite --port 3000 --host --open",
     "dev:fixture": "vite --mode fixture --port 3000 --host --open",
     "test": "echo \"Error: no test specified\" && exit 1",
-    "lint:fix": "eslint src --ext .js,.jsx --fix"
+    "lint:fix": "eslint src --ext .js,.jsx --fix",
+    "api:dev": "pnpm --filter api dev",
+    "api:test": "pnpm --filter api test",
+    "api:typecheck": "pnpm --filter api typecheck",
+    "api:deploy": "pnpm --filter api deploy"
   },
   "author": "aqemi",
   "license": "GPL-3.0",

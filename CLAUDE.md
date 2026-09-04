@@ -2,6 +2,13 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Layout
+
+A pnpm workspace with two packages:
+
+- **`.` (root, `ace-rx`)** — the Vite + React frontend in `src/`. Everything below in this file describes *this* package unless stated otherwise.
+- **`api/`** — a Cloudflare Worker (TypeScript). Different stack and different conventions; see `api/AGENTS.md`, which Claude Code loads on demand when you touch that folder. Do not apply the frontend rules below to it.
+
 ## Commands
 
 ```bash
@@ -9,9 +16,13 @@ pnpm dev          # dev server at http://localhost:3000
 pnpm build        # production build → dist/
 pnpm lint:fix         # ESLint (airbnb ruleset) on src/
 pnpm preview      # serve the production build at :3000
+
+pnpm api:dev      # wrangler dev for the Worker
+pnpm api:test     # vitest (workerd pool) for the Worker
+pnpm api:deploy   # wrangler deploy
 ```
 
-No test suite — `pnpm test` exits with an error.
+The frontend has no test suite — root `pnpm test` exits with an error. The Worker does have tests; use `pnpm api:test`.
 
 ## Environment
 
@@ -19,7 +30,7 @@ Copy `env.template` to `.env` before running. Required vars:
 
 Two build-time globals injected by `vite.config.js`: `__APP_VERSION__` (semver + git hash) and `__APP_EMAIL_B64__` (base64 of email).
 
-## Architecture
+## Architecture (frontend, `src/`)
 
 React 19 class components (not hooks) + Redux Toolkit. The React Compiler babel preset is active via `@rolldown/plugin-babel`. Styles are Less with per-module files imported in each module's `index.js`.
 
@@ -31,7 +42,7 @@ React 19 class components (not hooks) + Redux Toolkit. The React Compiler babel 
 - `api.js` — raw `fetch` calls
 - `index.js` — re-exports + imports the module's Less file
 
-## Rules
+## Rules (frontend, `src/`)
  - Prefer styles in .less file and BEM classes. Put in sx property only dynamic values.
  - Don't rewrite EXISTING Redux stores to new api
  - Don't rewrite EXISTING React class components without sufficient need
