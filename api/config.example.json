@@ -1,0 +1,44 @@
+{
+  "chatSize": 50,
+  "flood": {
+    "maxPerMinute": 20,
+    "maxPerHour": 100,
+    "recentPostsLimit": 8,
+    "consecutiveDelays": [0, 1, 2, 5, 30, 60, 120, 480]
+  },
+  "playlist": {
+    "size": 31,
+    "userLimit": 10,
+    "holdDefaultHours": 72,
+    "holdBonusMinutes": 0,
+    "minSeconds": 30,
+    "maxSeconds": 600
+  },
+  "thumb": { "width": 235, "height": 235 },
+  "avatar": { "width": 40, "height": 40 },
+  "maxFilesize": 10485760,
+  "maxWidth": 10000,
+  "maxHeight": 10000,
+  "ipv6Prefix": 48,
+  "ipintel": {
+    "contact": "contact@example.org",
+    "subdomain": "YOUR_GETIPINTEL_SUBDOMAIN",
+    "threshold": 0.9,
+    "expiryDays": 1,
+    "freeLimit": 480
+  },
+  "chatLogEnabled": true,
+  "sessionDomain": ".example.org",
+  "blockProxy": false,
+  "blockTor": false,
+  "turnstile": {
+    "enabled": true,
+    "failClosed": false,
+    "sessionTtl": 3600,
+    "sessionMaxPosts": 50,
+    "secret": "1x0000000000000000000000000000000AA"
+  },
+  "hashSecret": "GENERATE_A_FRESH_RANDOM_STRING",
+  "adminPassword": "GENERATE_A_FRESH_RANDOM_STRING",
+  "lastfm": { "apikey": "", "secret": "" }
+}

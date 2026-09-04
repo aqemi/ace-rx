@@ -5,8 +5,10 @@
 	"scripts": {
 		"deploy": "wrangler deploy",
 		"dev": "wrangler dev",
-		"start": "wrangler dev",
+		"start": "pnpm config:generate && wrangler dev",
 		"test": "vitest",
+		"config:push": "node scripts/push-config.mjs",
+		"config:generate": "node scripts/push-config.mjs --dev-vars",
 		"typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json --noEmit",
 		"cf-typegen": "wrangler types"
 	},

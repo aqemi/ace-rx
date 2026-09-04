@@ -19,6 +19,46 @@ For all limits and quotas, retrieve from the product's `/platform/limits/` page.
 
 Run `wrangler types` after changing bindings in wrangler.jsonc.
 
+## Dependency injection
+
+Dependencies are passed in, never reached for. No singletons, no module-level
+mutable state, no global accessors. A class that needs something declares it as
+a constructor parameter, and the caller supplies it.
+
+- **Take `Env` in the constructor.** Anything needing config, bindings or
+  secrets accepts `env` (or an already-built collaborator) as a constructor
+  parameter. `src/config.ts` is the reference: `new Config(env)` reads
+  `env.CONFIG`, parses and validates it in the constructor, and exposes a
+  readonly property per value.
+- **Construct at the entry point.** The `fetch`/`scheduled` handler owns the
+  wiring: build collaborators there and hand them down. In the modules format
+  `env` only exists per invocation, so nothing can be built at module scope
+  anyway.
+- **Pass instances, not the container.** A class that needs the chat size takes
+  a `Config`, not an `Env` it digs through — depend on the narrowest thing that
+  does the job.
+- **Validate at the boundary.** Untyped input (secrets, request bodies) is
+  checked once where it enters, throwing an error that names the offending key
+  path. Downstream code then works with typed values and no defensive checks.
+
+This keeps tests free of mocking frameworks: pass a stub `env` object and
+construct the thing under test directly, as `test/config.spec.ts` does.
+
+## Configuration
+
+The entire runtime config is one encrypted `CONFIG` secret, not a `vars` block
+and not one secret per key.
+
+- Author it in `config.json` (gitignored). `config.example.json` is the
+  committed template and doubles as the test fixture.
+- The Worker never reads `config.json`. Ship it with `pnpm config:dev-vars`
+  (writes local `.dev.vars`) or `pnpm config:push` (uploads to Cloudflare).
+  Re-run after **every** edit.
+- Adding a setting means touching three places: the interface and constructor in
+  `src/config.ts`, and `config.example.json`.
+- `wrangler types` only ever sees `CONFIG: string`, so `src/config.ts` is the
+  single source of truth for the shape.
+
 ## Node.js Compatibility
 
 https://developers.cloudflare.com/workers/runtime-apis/nodejs/
