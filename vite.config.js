@@ -67,10 +67,14 @@ export default defineConfig(({ mode }) => {
       __APP_VERSION__: JSON.stringify(version),
       __APP_EMAIL_B64__: JSON.stringify(Buffer.from(env.VITE_EMAIL_ADDRESS || '').toString('base64')),
       // In fixtures mode, point API calls at the local dev server (empty base = relative URLs)
-      ...(mode === 'fixture' ? {
-        'import.meta.env.VITE_API_URL': JSON.stringify(''),
-        'import.meta.env.VITE_WEB_URL': JSON.stringify('')
-      } : {})
+      ...(mode === 'fixture'
+        ? {
+            'import.meta.env.VITE_WEB_URL': JSON.stringify(''),
+            'import.meta.env.VITE_API_URL': JSON.stringify(''),
+            'import.meta.env.VITE_LEGACY_API_URL': JSON.stringify(''),
+            'import.meta.env.VITE_WS_API_URL': JSON.stringify('')
+          }
+        : {})
     },
     server: {
       https: true

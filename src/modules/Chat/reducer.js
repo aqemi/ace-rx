@@ -1,10 +1,8 @@
 import { updateState, union, unionBy } from '../../utils';
 import {
   CHAT_UPDATE,
-  CHAT_START,
-  CHAT_STOP,
-  CHAT_EMPTY,
   CHAT_LOG,
+  CHAT_LOG_LOADED,
   IGNORE_ADD,
   IGNORE_CLEAR,
   IGNORE_LOAD
@@ -12,74 +10,79 @@ import {
 
 import { REPLY_REGEXP } from '../../constants';
 
-const initialState = {
+const emptyFeed = {
   messages: [],
   loaded: false,
   lastMessageId: 0,
-  timer: null,
-  replies: {},
-  ignoreList: [],
-  logDate: null
+  replies: {}
 };
+
+const initialState = {
+  ...emptyFeed,
+  ignoreList: [],
+  logDate: null,
+  live: null
+};
+
+const pickFeed = ({
+  messages, loaded, lastMessageId, replies
+}) => ({
+  messages, loaded, lastMessageId, replies
+});
+
+function mergeFeed(feed, data, ignoreList) {
+  const lastMessage = data.slice(-1).pop();
+
+  const deleteIds = new Set(
+    data.filter((msg) => msg.type === 'dlt').map((msg) => String(msg.text))
+  );
+  // Filter ignored, system, and deleted messages
+  const messages = data.filter(
+    (msg) => msg.type !== 'dlt' && !deleteIds.has(String(msg.id)) && !ignoreList.includes(msg.userId)
+  );
+
+  // Genetare "answers"
+  const replies = messages.reduce((acc, message) => {
+    const targetId = message.id;
+    const matches = message.text.match(REPLY_REGEXP) || [];
+
+    matches.slice(0, 6).forEach((match) => {
+      const sourceId = match.replace('@', '');
+      // merge existing replies, replies parsed in previous iteration and just parsed reply
+      acc[sourceId] = union(feed.replies[sourceId], acc[sourceId], [targetId]);
+    });
+
+    return acc;
+  }, {});
+
+  return {
+    loaded: true,
+    lastMessageId: lastMessage ? Number(lastMessage.id) : feed.lastMessageId,
+    messages: unionBy(feed.messages, messages, 'id').filter((m) => !deleteIds.has(String(m.id))),
+    replies: updateState(feed.replies, replies)
+  };
+}
 
 export default function (state = initialState, action) {
   const { data, type } = action;
 
   switch (type) {
-    case CHAT_UPDATE: {
-      const lastMessage = data.slice(-1).pop();
-
-      const deleteIds = new Set(
-        data.filter((msg) => msg.type === 'dlt').map((msg) => String(msg.text))
-      );
-      // Filter ignored, system, and deleted messages
-      const messages = data.filter(
-        (msg) => msg.type !== 'dlt' && !deleteIds.has(String(msg.id)) && !state.ignoreList.includes(msg.user_id)
-      );
-
-      // Genetare "answers"
-      const replies = messages.reduce((acc, message) => {
-        const targetId = message.id;
-        const matches = message.text.match(REPLY_REGEXP) || [];
-
-        matches.slice(0, 6).forEach((match) => {
-          const sourceId = match.replace('@', '');
-          // merge existing replies, replies parsed in previous iteration and just parsed reply
-          acc[sourceId] = union(state.replies[sourceId], acc[sourceId], [targetId]);
+    case CHAT_UPDATE:
+      // Displaying a log: keep the live feed building out of sight.
+      if (state.logDate) {
+        return updateState(state, {
+          live: mergeFeed(state.live ?? emptyFeed, data, state.ignoreList)
         });
+      }
+      return updateState(state, mergeFeed(state, data, state.ignoreList));
 
-        return acc;
-      }, {});
-
-      return updateState(state, {
-        loaded: true,
-        lastMessageId: lastMessage ? Number(lastMessage.id) : state.lastMessageId,
-        messages: unionBy(state.messages, messages, 'id').filter((m) => !deleteIds.has(String(m.id))),
-        replies: updateState(state.replies, replies)
-      });
-    }
-
-    case CHAT_START:
-      return updateState(state, {
-        timer: data
-      });
-
-    case CHAT_STOP:
-      return updateState(state, {
-        timer: null
-      });
-
-    case CHAT_EMPTY:
-      return updateState(state, {
-        loaded: false,
-        messages: [],
-        lastMessageId: 0
-      });
+    case CHAT_LOG_LOADED:
+      return updateState(state, mergeFeed(state, data, state.ignoreList));
 
     case IGNORE_ADD: {
       const targetUserId = data;
       const ignoredIds = new Set(
-        state.messages.filter((msg) => msg.user_id === targetUserId).map((msg) => String(msg.id))
+        state.messages.filter((msg) => msg.userId === targetUserId).map((msg) => String(msg.id))
       );
 
       const replies = Object.entries(state.replies).reduce((acc, [sourceId, targetIds]) => {
@@ -94,7 +97,7 @@ export default function (state = initialState, action) {
       }, {});
 
       return updateState(state, {
-        messages: state.messages.filter((msg) => msg.user_id !== targetUserId),
+        messages: state.messages.filter((msg) => msg.userId !== targetUserId),
         ignoreList: [...state.ignoreList, targetUserId],
         replies
       });
@@ -111,9 +114,13 @@ export default function (state = initialState, action) {
       });
 
     case CHAT_LOG:
-      return updateState(state, {
-        logDate: data
-      });
+      return data
+        ? updateState(state, {
+          ...emptyFeed,
+          logDate: data,
+          live: state.logDate ? state.live : pickFeed(state)
+        })
+        : updateState(state, { ...(state.live ?? emptyFeed), logDate: null, live: null });
 
     default:
       return state;

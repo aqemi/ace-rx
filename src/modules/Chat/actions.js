@@ -1,10 +1,6 @@
 import {
-  CHAT_UPDATE,
-  CHAT_START,
-  CHAT_STOP,
-  CHAT_EMPTY,
   CHAT_LOG,
-  SET_ONLINE_COUNTER,
+  CHAT_LOG_LOADED,
   POSTAREA_SET_UPLOADING,
   POSTAREA_SET_MESSAGE,
   SNACKBAR_OPEN,
@@ -16,58 +12,6 @@ import {
 import * as api from './api';
 import { getAvatar } from '../../utils/avatarStore';
 import { close as closeLogPicker } from '../LogPicker/slice';
-
-export function update() {
-  return (dispatch, getState) => {
-    const { lastMessageId } = getState().chat;
-
-    return api.load(lastMessageId)
-      .then((data) => {
-        const { data: messages } = data;
-
-        if (messages && messages.length) {
-          dispatch({
-            type: CHAT_UPDATE,
-            data: messages
-          });
-        } else if (!getState().chat.loaded) {
-          dispatch({
-            type: CHAT_UPDATE,
-            data: []
-          });
-        }
-
-        dispatch({
-          type: SET_ONLINE_COUNTER,
-          data: data.user_cnt
-        });
-      })
-      .catch(console.error);
-  };
-}
-
-export function start() {
-  return (dispatch) => {
-    dispatch(update());
-
-    const timer = setInterval(() => {
-      dispatch(update());
-    }, 7000);
-
-    dispatch({
-      type: CHAT_START,
-      data: timer
-    });
-  };
-}
-
-export function stop() {
-  return (dispatch, getState) => {
-    const { timer } = getState().chat;
-    clearInterval(timer);
-    dispatch({ type: CHAT_STOP });
-  };
-}
 
 export function send(message, file) {
   return async (dispatch) => {
@@ -89,13 +33,16 @@ export function send(message, file) {
       response = await api.post(message, file, avatar);
     } catch (error) {
       dispatch({ type: POSTAREA_SET_UPLOADING, data: false });
-      // api.post rejects either from the Turnstile challenge (token minting) or
-      // from the network; tell them apart for a useful message.
-      const isTurnstile = /Turnstile/i.test(error?.message || '');
-      dispatch({
-        type: SNACKBAR_OPEN,
-        data: isTurnstile ? 'Не удалось пройти проверку. Обновите страницу.' : 'Проблемы с соединением'
-      });
+      let alert;
+      if (error instanceof api.ServerError) {
+        alert = error.message;
+      } else if (/Turnstile/i.test(error?.message || '')) {
+        alert = 'Не удалось пройти проверку. Обновите страницу.';
+      } else {
+        alert = 'Проблемы с соединением';
+      }
+
+      dispatch({ type: SNACKBAR_OPEN, data: alert });
       throw error;
     }
 
@@ -116,14 +63,13 @@ export function send(message, file) {
     }
 
     dispatch({ type: POSTAREA_SET_MESSAGE, data: '' });
-    dispatch(update());
     dispatch({ type: POSTAREA_SET_UPLOADING, data: false });
   };
 }
 
 export function ignoreAdd(messageId) {
   return (dispatch, getState) => {
-    const targetUserId = getState().chat.messages.find((msg) => msg.id === messageId).user_id;
+    const targetUserId = getState().chat.messages.find((msg) => msg.id === messageId).userId;
 
     dispatch({ type: IGNORE_ADD, data: targetUserId });
     dispatch({
@@ -164,8 +110,6 @@ export function control(method, messageId, params) {
 
 export function loadLog(date) {
   return (dispatch) => {
-    dispatch(stop());
-    dispatch({ type: CHAT_EMPTY });
     dispatch({ type: CHAT_LOG, data: date });
 
     api.loadLog(date)
@@ -178,7 +122,9 @@ export function loadLog(date) {
         }
 
         if (Array.isArray(data)) {
-          dispatch({ type: CHAT_UPDATE, data });
+          // Logs still come from the legacy PHP API, which names the poster user_id.
+          const messages = data.map(({ user_id: userId, ...msg }) => ({ ...msg, userId }));
+          dispatch({ type: CHAT_LOG_LOADED, data: messages });
         } else {
           dispatch({ type: SNACKBAR_OPEN, data: data.msg || data });
         }
@@ -189,8 +135,6 @@ export function loadLog(date) {
 
 export function exitLog() {
   return (dispatch) => {
-    dispatch({ type: CHAT_EMPTY });
-    dispatch(start());
     dispatch({ type: CHAT_LOG, data: null });
     dispatch(closeLogPicker());
   };

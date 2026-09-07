@@ -11,13 +11,22 @@ For all limits and quotas, retrieve from the product's `/platform/limits/` page.
 
 ## Commands
 
+Run from `api/`:
+
 | Command | Purpose |
 |---------|---------|
-| `npx wrangler dev` | Local development |
-| `npx wrangler deploy` | Deploy to Cloudflare |
-| `npx wrangler types` | Generate TypeScript types |
+| `pnpm dev` | Local development |
+| `pnpm start` | Regenerate `.dev.vars` from `config.json`, then `wrangler dev` |
+| `pnpm test` | Vitest (workerd pool) |
+| `pnpm typecheck` | `tsc --noEmit` over the Worker and its tests |
+| `pnpm deploy` | Deploy to Cloudflare |
+| `pnpm cf-typegen` | Generate TypeScript types (`wrangler types`) |
+| `pnpm config:local` | Write `config.json` into local `.dev.vars` |
+| `pnpm config:remote` | Upload `config.json` as the `CONFIG` secret |
+| `pnpm migrate:local` | Apply D1 migrations to the local database |
+| `pnpm migrate:remote` | Apply D1 migrations to the remote database |
 
-Run `wrangler types` after changing bindings in wrangler.jsonc.
+Run `pnpm cf-typegen` after changing bindings in wrangler.jsonc.
 
 ## Dependency injection
 
@@ -51,8 +60,8 @@ and not one secret per key.
 
 - Author it in `config.json` (gitignored). `config.example.json` is the
   committed template and doubles as the test fixture.
-- The Worker never reads `config.json`. Ship it with `pnpm config:dev-vars`
-  (writes local `.dev.vars`) or `pnpm config:push` (uploads to Cloudflare).
+- The Worker never reads `config.json`. Ship it with `pnpm config:local`
+  (writes local `.dev.vars`) or `pnpm config:remote` (uploads to Cloudflare).
   Re-run after **every** edit.
 - Adding a setting means touching three places: the interface and constructor in
   `src/config.ts`, and `config.example.json`.

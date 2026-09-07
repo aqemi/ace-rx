@@ -12,15 +12,20 @@ A pnpm workspace with two packages:
 ## Commands
 
 ```bash
-pnpm dev          # dev server at http://localhost:3000
-pnpm build        # production build → dist/
-pnpm lint:fix         # ESLint (airbnb ruleset) on src/
-pnpm preview      # serve the production build at :3000
+pnpm dev            # web + Worker together (concurrently)
+pnpm dev:web        # frontend alone at http://localhost:3000
+pnpm dev:fixture    # frontend alone against fixture data
+pnpm build          # production build → dist/
+pnpm lint:fix       # ESLint (airbnb ruleset) on src/
+pnpm preview        # serve the production build at :3000
 
-pnpm api:dev      # wrangler dev for the Worker
-pnpm api:test     # vitest (workerd pool) for the Worker
-pnpm api:deploy   # wrangler deploy
+pnpm api:dev        # wrangler dev for the Worker
+pnpm api:test       # vitest (workerd pool) for the Worker
+pnpm api:typecheck  # tsc --noEmit over the Worker and its tests
+pnpm api:deploy     # wrangler deploy
 ```
+
+Worker-only scripts have no root alias; run them from `api/` (see `api/AGENTS.md`).
 
 The frontend has no test suite — root `pnpm test` exits with an error. The Worker does have tests; use `pnpm api:test`.
 
@@ -42,9 +47,15 @@ React 19 class components (not hooks) + Redux Toolkit. The React Compiler babel 
 - `api.js` — raw `fetch` calls
 - `index.js` — re-exports + imports the module's Less file
 
+
+## Rules
+ - Don't comment each step, comment only if not understandable. Comment in eng.
+
 ## Rules (frontend, `src/`)
  - Prefer styles in .less file and BEM classes. Put in sx property only dynamic values.
- - Don't rewrite EXISTING Redux stores to new api
+ - Don't rewrite EXISTING Redux stores to Redux Toolkit's newer API. This is
+   about the *Redux* API (a hand-written `reducer.js` + `actions.js` pair stays
+   as it is; it does not have to become `createSlice`).
  - Don't rewrite EXISTING React class components without sufficient need
  - For colors use less variables if static, otherwise css variables if per-theme
  - Prefer MUI components

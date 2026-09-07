@@ -1,248 +1,373 @@
-/**
- * Runtime configuration, ported from the PHP `config.php` array.
- *
- * The whole config travels as one encrypted `CONFIG` secret rather than being
- * split across code, `vars` and secrets — same single-source-of-truth shape the
- * PHP side had, where every class read settings off one object. Author it in
- * `config.json` (gitignored) and ship it with `pnpm config:dev-vars` or
- * `pnpm config:push`; see scripts/push-config.mjs.
- *
- * `wrangler types` can only see `CONFIG: string`, so the shape is validated here
- * and nowhere else. Every failure names the offending key path: a typo must blow
- * up at the edge of the system rather than surface as `undefined` inside a ban
- * check or an HMAC.
- */
-
-interface Flood {
-	maxPerMinute: number;
-	maxPerHour: number;
-	/** How many recent posts to scan when scoring. */
-	recentPostsLimit: number;
+/** The validated shape of the `CONFIG` secret. */
+export interface AppConfig {
+	chat: {
+		slowMode: {
+			maxPerMinute: number;
+			maxPerHour: number;
+			/** How many recent posts to scan when scoring. */
+			recentPostsLimit: number;
+			/**
+			 * Indexed by a weighted score (1 per recent post from the same IP, +2 for
+			 * duplicate text, +2 for a duplicate file size), yielding the seconds the
+			 * poster must wait. The score is clamped to the last index.
+			 */
+			delays: number[];
+		};
+		captcha: {
+			enabled: boolean;
+			/** Reject posts when siteverify is unreachable, rather than letting them through. */
+			failClosed: boolean;
+			/** Seconds one pass is trusted; 0 requires a fresh token on every post. */
+			sessionTtl: number;
+			/** Posts covered by one pass; 0 is unlimited. */
+			sessionMaxPosts: number;
+			secret: string;
+		};
+		message: {
+			/** Longer text is truncated to this many code points, not rejected. */
+			maxLength: number;
+		};
+		/** Per-message avatars, re-encoded on upload. */
+		avatar: { format: string; width: number; height: number };
+		image: {
+			maxFileSize: number;
+			maxWidth: number;
+			maxHeight: number;
+			allowedExtensions: string[];
+			thumbnail: {
+				width: number;
+				height: number;
+				/** Empty inherits the uploaded file's format. */
+				format: string;
+			};
+		};
+		/** Messages kept in the live feed; older ones are pruned. */
+		size: number;
+		/** Persist every message to the log table. */
+		log: boolean;
+	};
+	playlist: {
+		size: number;
+		/** Max simultaneous tracks per user. */
+		userLimit: number;
+		/** Base time a track is held before expiry, in hours. */
+		holdDefaultHours: number;
+		/** Extra hold minutes granted per point of score. */
+		holdBonusMinutes: number;
+		/** Shortest accepted track, as an audio duration in seconds. */
+		minSeconds: number;
+		/** Longest accepted track, as an audio duration in seconds. */
+		maxSeconds: number;
+	};
+	user: {
+		/**
+		 * IPv6 addresses are truncated to this prefix length before being used for
+		 * identity, logging and bans, so per-device address rotation (privacy
+		 * extensions) still maps to one subnet. 48 is a typical end-site allocation;
+		 * 128 disables truncation.
+		 */
+		ipv6Prefix: number;
+		/** HMAC key behind the per-day public user-id hashes. */
+		secret: string;
+		blockTor: boolean;
+		/** Reject IPs getipintel scores above `ipintel.threshold`. */
+		blockProxy: boolean;
+	};
+	ipintel: {
+		contact: string;
+		subdomain: string;
+		/** Score at or above which an IP counts as a proxy. */
+		threshold: number;
+		expiryDays: number;
+		freeLimit: number;
+	};
+	cookie: {
+		/** 'None' is required while the SPA is served from another origin, and forces `secure`. */
+		sameSite: 'Strict' | 'Lax' | 'None';
+		secure: boolean;
+		/** Lifetime in seconds. */
+		expires: number;
+		/** Empty for a host-only cookie; a leading dot shares it across subdomains. */
+		domain: string;
+		/** HMAC key the session cookie is signed with. */
+		secret: string;
+	};
 	/**
-	 * Indexed by a weighted score (1 per recent post from the same IP, +2 for
-	 * duplicate text, +2 for a duplicate file size), yielding the seconds the
-	 * poster must wait. The score is clamped to the last index.
-	 */
-	consecutiveDelays: number[];
-}
-
-interface PlaylistLimits {
-	size: number;
-	/** Max simultaneous tracks per user. */
-	userLimit: number;
-	/** Base time a track is held before expiry, in hours. */
-	holdDefaultHours: number;
-	/** Extra hold minutes granted per point of score. */
-	holdBonusMinutes: number;
-	/** Shortest accepted track, as an audio duration in seconds. */
-	minSeconds: number;
-	/** Longest accepted track, as an audio duration in seconds. */
-	maxSeconds: number;
-}
-
-interface Dimensions {
-	width: number;
-	height: number;
-}
-
-interface Ipintel {
-	contact: string;
-	subdomain: string;
-	/** Score at or above which an IP counts as a proxy. */
-	threshold: number;
-	expiryDays: number;
-	freeLimit: number;
-}
-
-interface Turnstile {
-	enabled: boolean;
-	/** Reject posts when siteverify is unreachable, rather than letting them through. */
-	failClosed: boolean;
-	/** Seconds one pass is trusted; 0 requires a fresh token on every post. */
-	sessionTtl: number;
-	/** Posts covered by one pass; 0 is unlimited. */
-	sessionMaxPosts: number;
-	secret: string;
-}
-
-interface Lastfm {
-	apikey: string;
-	secret: string;
-}
-
-export class Config {
-	/** Messages kept in the live chat feed; older ones are pruned. */
-	readonly chatSize: number;
-	readonly flood: Flood;
-	readonly playlist: PlaylistLimits;
-	/** Target box for generated post thumbnails. */
-	readonly thumb: Dimensions;
-	/** Target box for per-message avatars; always re-encoded to JPEG. */
-	readonly avatar: Dimensions;
-	/** 10MB by default, well under the 100MB Workers request body limit. */
-	readonly maxFilesize: number;
-	readonly maxWidth: number;
-	readonly maxHeight: number;
-	/**
-	 * IPv6 addresses are truncated to this prefix length before being used for
-	 * identity, logging and bans, so per-device address rotation (privacy
-	 * extensions) still maps to one subnet. 48 is a typical end-site allocation;
-	 * 128 disables truncation.
-	 */
-	readonly ipv6Prefix: number;
-	readonly ipintel: Ipintel;
-	/** Persist every chat message to the log table. */
-	readonly chatLogEnabled: boolean;
-	/** Domain for the session cookie; a leading dot shares it across subdomains. */
-	readonly sessionDomain: string;
-	/**
-	 * Reject posts from IPs that getipintel scores as a proxy.
-	 */
-	readonly blockProxy: boolean;
-	/**
-	 * Reject posts arriving over Tor.
-	 */
-	readonly blockTor: boolean;
-	readonly turnstile: Turnstile;
-	/** HMAC key behind the per-day public user-id hashes (PHP get_ip_hash). */
-	readonly hashSecret: string;
-	/** Basic Auth password for the admin panel. */
-	readonly adminPassword: string;
-	readonly lastfm: Lastfm;
-
-	/**
-	 * Parses and validates the `CONFIG` secret off the Worker `Env`.
+	 * Mirrors itty-router's `CorsOptions`, minus the two members a JSON blob
+	 * cannot carry: a `RegExp` origin and the callback form. Every field is
+	 * optional — omit one and itty's own default applies.
 	 *
-	 * Construct once per request in the fetch handler and pass the instance to
-	 * whatever needs it — nothing reaches for a global. The PHP equivalent was
-	 * `Config::getInstance()`, a singleton every class pulled from itself; this
-	 * inverts that.
+	 * Needed only while the SPA is served from another origin; a same-origin
+	 * deployment makes the whole section redundant.
 	 */
-	constructor(env: Env) {
-		const p = 'CONFIG';
-		const root = Config.parse(env.CONFIG, p);
-		this.chatSize = Config.num(root.chatSize, `${p}.chatSize`);
+	cors: {
+		/**
+		 * Typed as the literal `true` by itty, since the header is either sent or
+		 * absent. A `false` in the JSON is read as "not enabled" and omitted.
+		 */
+		credentials?: true;
+		/** Credentialed requests reject `true`/`"*"`; list the origins exactly. */
+		origin?: boolean | string | string[];
+		/** Seconds a browser may cache the preflight result. */
+		maxAge?: number;
+		allowMethods?: string | string[];
+		allowHeaders?: string | string[];
+		exposeHeaders?: string | string[];
+	};
+	admins: { username: string; password: string }[];
+	lastfm: { apikey: string; secret: string };
+}
 
-		const flood = Config.obj(root.flood, `${p}.flood`);
-		this.flood = {
-			maxPerMinute: Config.num(flood.maxPerMinute, `${p}.flood.maxPerMinute`),
-			maxPerHour: Config.num(flood.maxPerHour, `${p}.flood.maxPerHour`),
-			recentPostsLimit: Config.num(flood.recentPostsLimit, `${p}.flood.recentPostsLimit`),
-			consecutiveDelays: Config.numArray(flood.consecutiveDelays, `${p}.flood.consecutiveDelays`),
-		};
+export class Config implements AppConfig {
+	private cachedRoot: Record<string, unknown> | null = null;
 
-		const playlist = Config.obj(root.playlist, `${p}.playlist`);
-		this.playlist = {
-			size: Config.num(playlist.size, `${p}.playlist.size`),
-			userLimit: Config.num(playlist.userLimit, `${p}.playlist.userLimit`),
-			holdDefaultHours: Config.num(playlist.holdDefaultHours, `${p}.playlist.holdDefaultHours`),
-			holdBonusMinutes: Config.num(playlist.holdBonusMinutes, `${p}.playlist.holdBonusMinutes`),
-			minSeconds: Config.num(playlist.minSeconds, `${p}.playlist.minSeconds`),
-			maxSeconds: Config.num(playlist.maxSeconds, `${p}.playlist.maxSeconds`),
-		};
+	public constructor(private readonly env: Env) {}
 
-		this.thumb = Config.dimensions(root.thumb, `${p}.thumb`);
-		this.avatar = Config.dimensions(root.avatar, `${p}.avatar`);
-		this.maxFilesize = Config.num(root.maxFilesize, `${p}.maxFilesize`);
-		this.maxWidth = Config.num(root.maxWidth, `${p}.maxWidth`);
-		this.maxHeight = Config.num(root.maxHeight, `${p}.maxHeight`);
-		this.ipv6Prefix = Config.num(root.ipv6Prefix, `${p}.ipv6Prefix`);
+	/**
+	 * JSON.parse runs once per instance; the sections still validate on every
+	 * access, so a malformed key surfaces when something reads it rather than at
+	 * construction.
+	 */
+	private get root(): Record<string, unknown> {
+		if (this.cachedRoot) return this.cachedRoot;
 
-
-		const ipintel = Config.obj(root.ipintel, `${p}.ipintel`);
-		this.ipintel = {
-			contact: Config.str(ipintel.contact, `${p}.ipintel.contact`),
-			subdomain: Config.str(ipintel.subdomain, `${p}.ipintel.subdomain`),
-			threshold: Config.num(ipintel.threshold, `${p}.ipintel.threshold`),
-			expiryDays: Config.num(ipintel.expiryDays, `${p}.ipintel.expiryDays`),
-			freeLimit: Config.num(ipintel.freeLimit, `${p}.ipintel.freeLimit`),
-		};
-
-		this.chatLogEnabled = Config.bool(root.chatLogEnabled, `${p}.chatLogEnabled`);
-		this.sessionDomain = Config.str(root.sessionDomain, `${p}.sessionDomain`);
-		this.blockProxy = Config.bool(root.blockProxy, `${p}.blockProxy`);
-		this.blockTor = Config.bool(root.blockTor, `${p}.blockTor`);
-
-		const turnstile = Config.obj(root.turnstile, `${p}.turnstile`);
-		this.turnstile = {
-			enabled: Config.bool(turnstile.enabled, `${p}.turnstile.enabled`),
-			failClosed: Config.bool(turnstile.failClosed, `${p}.turnstile.failClosed`),
-			sessionTtl: Config.num(turnstile.sessionTtl, `${p}.turnstile.sessionTtl`),
-			sessionMaxPosts: Config.num(turnstile.sessionMaxPosts, `${p}.turnstile.sessionMaxPosts`),
-			secret: Config.str(turnstile.secret, `${p}.turnstile.secret`),
-		};
-
-		this.hashSecret = Config.str(root.hashSecret, `${p}.hashSecret`);
-		this.adminPassword = Config.str(root.adminPassword, `${p}.adminPassword`);
-
-		const lastfm = Config.obj(root.lastfm, `${p}.lastfm`);
-		this.lastfm = {
-			apikey: Config.str(lastfm.apikey, `${p}.lastfm.apikey`),
-			secret: Config.str(lastfm.secret, `${p}.lastfm.secret`),
-		};
-	}
-
-	private static parse(raw: unknown, path: string): Record<string, unknown> {
+		const raw = this.env.CONFIG;
 		if (typeof raw !== 'string' || raw.trim() === '') {
-			throw new Error(`${path} is missing. Copy config.example.json to config.json and run \`pnpm config:dev\`.`);
+			throw new Error('CONFIG is missing. Copy config.example.json to config.json and run `pnpm config:local`.');
 		}
 
 		let parsed: unknown;
 		try {
 			parsed = JSON.parse(raw);
 		} catch (cause) {
-			throw new Error(`${path} is not valid JSON. It must be a single-line JSON object.`, { cause });
+			throw new Error('CONFIG is not valid JSON. It must be a single-line JSON object.', { cause });
 		}
 
-		return Config.obj(parsed, path);
+		this.cachedRoot = this.obj(parsed, 'CONFIG');
+		return this.cachedRoot;
 	}
 
-	private static obj(value: unknown, path: string): Record<string, unknown> {
+	public get chat(): AppConfig['chat'] {
+		const p = 'CONFIG.chat';
+		const chat = this.obj(this.root.chat, p);
+		const slowMode = this.obj(chat.slowMode, `${p}.slowMode`);
+		const captcha = this.obj(chat.captcha, `${p}.captcha`);
+		const message = this.obj(chat.message, `${p}.message`);
+		const avatar = this.obj(chat.avatar, `${p}.avatar`);
+		const image = this.obj(chat.image, `${p}.image`);
+		const thumbnail = this.obj(image.thumbnail, `${p}.image.thumbnail`);
+
+		return {
+			slowMode: {
+				maxPerMinute: this.num(slowMode.maxPerMinute, `${p}.slowMode.maxPerMinute`),
+				maxPerHour: this.num(slowMode.maxPerHour, `${p}.slowMode.maxPerHour`),
+				recentPostsLimit: this.num(slowMode.recentPostsLimit, `${p}.slowMode.recentPostsLimit`),
+				delays: this.numArray(slowMode.delays, `${p}.slowMode.delays`),
+			},
+			captcha: {
+				enabled: this.bool(captcha.enabled, `${p}.captcha.enabled`),
+				failClosed: this.bool(captcha.failClosed, `${p}.captcha.failClosed`),
+				sessionTtl: this.num(captcha.sessionTtl, `${p}.captcha.sessionTtl`),
+				sessionMaxPosts: this.num(captcha.sessionMaxPosts, `${p}.captcha.sessionMaxPosts`),
+				secret: this.str(captcha.secret, `${p}.captcha.secret`),
+			},
+			message: {
+				maxLength: this.num(message.maxLength, `${p}.message.maxLength`),
+			},
+			avatar: {
+				format: this.str(avatar.format, `${p}.avatar.format`),
+				width: this.num(avatar.width, `${p}.avatar.width`),
+				height: this.num(avatar.height, `${p}.avatar.height`),
+			},
+			image: {
+				maxFileSize: this.num(image.maxFileSize, `${p}.image.maxFileSize`),
+				maxWidth: this.num(image.maxWidth, `${p}.image.maxWidth`),
+				maxHeight: this.num(image.maxHeight, `${p}.image.maxHeight`),
+				allowedExtensions: this.strArray(image.allowedExtensions, `${p}.image.allowedExtensions`),
+				thumbnail: {
+					width: this.num(thumbnail.width, `${p}.image.thumbnail.width`),
+					height: this.num(thumbnail.height, `${p}.image.thumbnail.height`),
+					format: this.str(thumbnail.format, `${p}.image.thumbnail.format`),
+				},
+			},
+			size: this.num(chat.size, `${p}.size`),
+			log: this.bool(chat.log, `${p}.log`),
+		};
+	}
+
+	public get playlist(): AppConfig['playlist'] {
+		const p = 'CONFIG.playlist';
+		const playlist = this.obj(this.root.playlist, p);
+
+		return {
+			size: this.num(playlist.size, `${p}.size`),
+			userLimit: this.num(playlist.userLimit, `${p}.userLimit`),
+			holdDefaultHours: this.num(playlist.holdDefaultHours, `${p}.holdDefaultHours`),
+			holdBonusMinutes: this.num(playlist.holdBonusMinutes, `${p}.holdBonusMinutes`),
+			minSeconds: this.num(playlist.minSeconds, `${p}.minSeconds`),
+			maxSeconds: this.num(playlist.maxSeconds, `${p}.maxSeconds`),
+		};
+	}
+
+	public get user(): AppConfig['user'] {
+		const p = 'CONFIG.user';
+		const user = this.obj(this.root.user, p);
+
+		return {
+			ipv6Prefix: this.num(user.ipv6Prefix, `${p}.ipv6Prefix`),
+			secret: this.str(user.secret, `${p}.secret`),
+			blockTor: this.bool(user.blockTor, `${p}.blockTor`),
+			blockProxy: this.bool(user.blockProxy, `${p}.blockProxy`),
+		};
+	}
+
+	public get ipintel(): AppConfig['ipintel'] {
+		const p = 'CONFIG.ipintel';
+		const ipintel = this.obj(this.root.ipintel, p);
+
+		return {
+			contact: this.str(ipintel.contact, `${p}.contact`),
+			subdomain: this.str(ipintel.subdomain, `${p}.subdomain`),
+			threshold: this.num(ipintel.threshold, `${p}.threshold`),
+			expiryDays: this.num(ipintel.expiryDays, `${p}.expiryDays`),
+			freeLimit: this.num(ipintel.freeLimit, `${p}.freeLimit`),
+		};
+	}
+
+	public get cookie(): AppConfig['cookie'] {
+		const p = 'CONFIG.cookie';
+		const cookie = this.obj(this.root.cookie, p);
+
+		return {
+			sameSite: this.oneOf(cookie.sameSite, `${p}.sameSite`, ['Strict', 'Lax', 'None']),
+			secure: this.bool(cookie.secure, `${p}.secure`),
+			expires: this.num(cookie.expires, `${p}.expires`),
+			domain: this.str(cookie.domain, `${p}.domain`),
+			secret: this.str(cookie.secret, `${p}.secret`),
+		};
+	}
+
+	public get cors(): AppConfig['cors'] {
+		const p = 'CONFIG.cors';
+		const cors = this.obj(this.root.cors, p);
+
+		return {
+			// itty types this as the literal `true`, so false collapses to absent.
+			credentials: this.optional(cors.credentials, `${p}.credentials`, this.bool) === true ? true : undefined,
+			origin: this.optional(cors.origin, `${p}.origin`, this.corsOrigin),
+			maxAge: this.optional(cors.maxAge, `${p}.maxAge`, this.num),
+			allowMethods: this.optional(cors.allowMethods, `${p}.allowMethods`, this.strOrArray),
+			allowHeaders: this.optional(cors.allowHeaders, `${p}.allowHeaders`, this.strOrArray),
+			exposeHeaders: this.optional(cors.exposeHeaders, `${p}.exposeHeaders`, this.strOrArray),
+		};
+	}
+
+	public get admins(): AppConfig['admins'] {
+		const p = 'CONFIG.admins';
+		const admins = this.root.admins;
+
+		if (!Array.isArray(admins)) {
+			throw new Error(`${p} must be an array, got ${this.describe(admins)}.`);
+		}
+		if (admins.length === 0) {
+			throw new Error(`${p} must not be empty.`);
+		}
+
+		return admins.map((item, i) => {
+			const admin = this.obj(item, `${p}[${i}]`);
+			return {
+				username: this.str(admin.username, `${p}[${i}].username`),
+				password: this.str(admin.password, `${p}[${i}].password`),
+			};
+		});
+	}
+
+	public get lastfm(): AppConfig['lastfm'] {
+		const p = 'CONFIG.lastfm';
+		const lastfm = this.obj(this.root.lastfm, p);
+
+		return {
+			apikey: this.str(lastfm.apikey, `${p}.apikey`),
+			secret: this.str(lastfm.secret, `${p}.secret`),
+		};
+	}
+
+	private obj(value: unknown, path: string): Record<string, unknown> {
 		if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-			throw new Error(`${path} must be an object, got ${Config.describe(value)}.`);
+			throw new Error(`${path} must be an object, got ${this.describe(value)}.`);
 		}
 		return value as Record<string, unknown>;
 	}
 
-	private static str(value: unknown, path: string): string {
+	private str(value: unknown, path: string): string {
 		if (typeof value !== 'string') {
-			throw new Error(`${path} must be a string, got ${Config.describe(value)}.`);
+			throw new Error(`${path} must be a string, got ${this.describe(value)}.`);
 		}
 		return value;
 	}
 
-	private static num(value: unknown, path: string): number {
+	private num(value: unknown, path: string): number {
 		if (typeof value !== 'number' || !Number.isFinite(value)) {
-			throw new Error(`${path} must be a finite number, got ${Config.describe(value)}.`);
+			throw new Error(`${path} must be a finite number, got ${this.describe(value)}.`);
 		}
 		return value;
 	}
 
-	private static bool(value: unknown, path: string): boolean {
+	private bool(value: unknown, path: string): boolean {
 		if (typeof value !== 'boolean') {
-			throw new Error(`${path} must be a boolean, got ${Config.describe(value)}.`);
+			throw new Error(`${path} must be a boolean, got ${this.describe(value)}.`);
 		}
 		return value;
 	}
 
-	private static numArray(value: unknown, path: string): number[] {
+	private strArray(value: unknown, path: string): string[] {
 		if (!Array.isArray(value)) {
-			throw new Error(`${path} must be an array, got ${Config.describe(value)}.`);
+			throw new Error(`${path} must be an array, got ${this.describe(value)}.`);
+		}
+		return value.map((item, i) => this.str(item, `${path}[${i}]`));
+	}
+
+	private numArray(value: unknown, path: string): number[] {
+		if (!Array.isArray(value)) {
+			throw new Error(`${path} must be an array, got ${this.describe(value)}.`);
 		}
 		if (value.length === 0) {
-			// checkFlood() indexes this by a clamped score; an empty array yields
-			// undefined and silently disables flood delays.
 			throw new Error(`${path} must not be empty.`);
 		}
-		return value.map((item, i) => Config.num(item, `${path}[${i}]`));
+		return value.map((item, i) => this.num(item, `${path}[${i}]`));
 	}
 
-	private static dimensions(value: unknown, path: string): Dimensions {
-		const o = Config.obj(value, path);
-		return { width: Config.num(o.width, `${path}.width`), height: Config.num(o.height, `${path}.height`) };
+	private oneOf<T extends string>(value: unknown, path: string, allowed: readonly T[]): T {
+		const str = this.str(value, path);
+		if (!allowed.includes(str as T)) {
+			throw new Error(`${path} must be one of ${allowed.join(', ')}, got ${JSON.stringify(str)}.`);
+		}
+		return str as T;
 	}
 
-	private static describe(value: unknown): string {
+	/** Absent stays absent; anything present still has to be the right type. */
+	private optional<T>(value: unknown, path: string, parse: (value: unknown, path: string) => T): T | undefined {
+		return value === undefined ? undefined : parse.call(this, value, path);
+	}
+
+	private strOrArray(value: unknown, path: string): string | string[] {
+		if (typeof value === 'string') {
+			return value;
+		}
+		if (Array.isArray(value)) {
+			return value.map((item, i) => this.str(item, `${path}[${i}]`));
+		}
+		throw new Error(`${path} must be a string or an array of strings, got ${this.describe(value)}.`);
+	}
+
+	private corsOrigin(value: unknown, path: string): boolean | string | string[] {
+		if (typeof value === 'boolean') {
+			return value;
+		}
+		return this.strOrArray(value, path);
+	}
+
+	private describe(value: unknown): string {
 		if (value === undefined) return 'undefined';
 		if (value === null) return 'null';
 		return Array.isArray(value) ? 'array' : typeof value;

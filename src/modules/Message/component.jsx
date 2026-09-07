@@ -137,7 +137,7 @@ export default class Message extends Component {
         <MessageAvatar
           logMode={this.props.logMode}
           messageId={message.id}
-          userId={message.user_id}
+          userId={message.userId}
           avatar={message.avatar}
           displayAdminControls={this.props.displayAdminControls}
           selected={selected}

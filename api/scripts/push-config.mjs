@@ -33,6 +33,26 @@ try {
 	fail(`${SOURCE} is not valid JSON: ${err.message}`);
 }
 
+function keyPaths(node, prefix = '') {
+	if (node === null || typeof node !== 'object' || Array.isArray(node)) {
+		return [prefix];
+	}
+	return Object.entries(node).flatMap(([key, child]) => keyPaths(child, prefix ? `${prefix}.${key}` : key));
+}
+
+const expected = keyPaths(JSON.parse(readFileSync('config.example.json', 'utf-8')));
+const actual = new Set(keyPaths(parsed));
+
+const missing = expected.filter((path) => !actual.has(path));
+const unknown = [...actual].filter((path) => !expected.includes(path));
+
+if (missing.length > 0 || unknown.length > 0) {
+	const lines = [`${SOURCE} does not match config.example.json:`];
+	missing.forEach((path) => lines.push(`  missing: ${path}`));
+	unknown.forEach((path) => lines.push(`  unknown: ${path}`));
+	fail(lines.join('\n'));
+}
+
 const value = JSON.stringify(parsed);
 
 if (value.length > 5 * 1024) {

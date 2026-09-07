@@ -26,7 +26,7 @@ export default class AttachmentImage extends Component {
       };
       frame.onload = draw;
       frame.onerror = () => this.handleError();
-      frame.src = AttachmentImage.prependUrl(this.props.picture.thumburl);
+      frame.src = AttachmentImage.prependUrl(this.props.picture.thumbUrl);
       // On remount the thumbnail is already cached, so onload/onerror may never
       // fire — resolve straight away when the image is already complete.
       if (frame.complete) {
@@ -86,19 +86,19 @@ export default class AttachmentImage extends Component {
         {showCanvas && (
           <canvas
             ref={this.setFrozenRef}
-            width={picture.thumbw}
-            height={picture.thumbh}
-            style={{ height: `${picture.thumbh}px`, width: `${picture.thumbw}px` }}
+            width={picture.thumbWidth}
+            height={picture.thumbHeight}
+            style={{ height: `${picture.thumbHeight}px`, width: `${picture.thumbWidth}px` }}
             onClick={this.toggleExpand.bind(this)}
           />
         )}
         {showImage && (
           <img
-            src={AttachmentImage.prependUrl(expanded ? picture.imgurl : picture.thumburl)}
+            src={AttachmentImage.prependUrl(expanded ? picture.url : picture.thumbUrl)}
             alt='Изображение недоступно'
             style={{
-              height: expanded ? null : `${picture.thumbh}px`,
-              width: expanded ? null : `${picture.thumbw}px`,
+              height: expanded ? null : `${picture.thumbHeight}px`,
+              width: expanded ? null : `${picture.thumbWidth}px`,
               display: showCanvas ? 'none' : null
             }}
             onClick={this.toggleExpand.bind(this)}
@@ -109,7 +109,7 @@ export default class AttachmentImage extends Component {
         {error && (
           <div
             className='attachment__placeholder'
-            style={{ width: `${picture.thumbw}px`, height: `${picture.thumbh}px` }}
+            style={{ width: `${picture.thumbWidth}px`, height: `${picture.thumbHeight}px` }}
             onClick={this.toggleExpand.bind(this)}
           >
             <BrokenImage />
@@ -121,7 +121,7 @@ export default class AttachmentImage extends Component {
             variant='overlay'
             loading
             loadingIndicator={<CircularProgress color='inherit' size={24} />}
-            sx={{ top: picture.thumbh / 2 - 20, left: picture.thumbw / 2 - 20 }}
+            sx={{ top: picture.thumbHeight / 2 - 20, left: picture.thumbWidth / 2 - 20 }}
           />
         )}
         <div className='attachment__fileinfo'>

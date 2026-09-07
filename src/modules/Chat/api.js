@@ -1,20 +1,21 @@
 import { CHAT_ENDPOINT, CONTROL_ENDPOINT, LOG_ENDPOINT } from '../../config';
 import { getTurnstileToken, isTokenNeeded, setTokenNeeded } from '../../utils/turnstile';
 
-export function load(lastMessageId) {
-  return fetch(`${CHAT_ENDPOINT}&last=${lastMessageId}`, {
-    credentials: 'include'
-  }).then((response) => {
-    if (response.status >= 400) {
-      throw new Error('Bad response from server');
-    }
-    return response.json();
-  });
+export class ServerError extends Error {}
+
+async function readError(response) {
+  const text = await response.text();
+  try {
+    const json = JSON.parse(text);
+    return json.error || json.msg || text;
+  } catch {
+    return text;
+  }
 }
 
 function sendPost(message, file, avatar, turnstileToken) {
   const formdata = new FormData();
-  formdata.append('text', encodeURIComponent(message));
+  formdata.append('text', message);
   if (file) {
     formdata.append('filedata', file);
   }
@@ -25,16 +26,16 @@ function sendPost(message, file, avatar, turnstileToken) {
     formdata.append('cf-turnstile-response', turnstileToken);
   }
 
-  return fetch(`${CHAT_ENDPOINT}&act=post`, {
+  return fetch(`${CHAT_ENDPOINT}`, {
     method: 'POST',
     body: formdata,
     credentials: 'include',
     headers: {
       'X-Requested-With': 'XMLHttpRequest'
     }
-  }).then((response) => {
+  }).then(async (response) => {
     if (response.status >= 400) {
-      throw new Error('Bad response from server');
+      throw new ServerError(await readError(response) || 'Bad response from server');
     }
     return response.text();
   });

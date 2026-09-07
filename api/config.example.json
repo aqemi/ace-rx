@@ -1,10 +1,29 @@
 {
-  "chatSize": 50,
-  "flood": {
-    "maxPerMinute": 20,
-    "maxPerHour": 100,
-    "recentPostsLimit": 8,
-    "consecutiveDelays": [0, 1, 2, 5, 30, 60, 120, 480]
+  "chat": {
+    "slowMode": {
+      "maxPerMinute": 20,
+      "maxPerHour": 100,
+      "recentPostsLimit": 8,
+      "delays": [0, 1, 2, 5, 30, 60, 120, 480]
+    },
+    "captcha": {
+      "enabled": true,
+      "failClosed": false,
+      "sessionTtl": 3600,
+      "sessionMaxPosts": 50,
+      "secret": "1x0000000000000000000000000000000AA"
+    },
+    "message": { "maxLength": 2048 },
+    "avatar": { "format": "jpeg", "width": 40, "height": 40 },
+    "image": {
+      "maxFileSize": 10485760,
+      "maxWidth": 10000,
+      "maxHeight": 10000,
+      "allowedExtensions": ["jpg", "jpeg", "bmp", "gif", "png", "webp"],
+      "thumbnail": { "width": 235, "height": 235, "format": "" }
+    },
+    "size": 50,
+    "log": true
   },
   "playlist": {
     "size": 31,
@@ -14,12 +33,12 @@
     "minSeconds": 30,
     "maxSeconds": 600
   },
-  "thumb": { "width": 235, "height": 235 },
-  "avatar": { "width": 40, "height": 40 },
-  "maxFilesize": 10485760,
-  "maxWidth": 10000,
-  "maxHeight": 10000,
-  "ipv6Prefix": 48,
+  "user": {
+    "ipv6Prefix": 48,
+    "secret": "GENERATE_A_FRESH_RANDOM_STRING",
+    "blockTor": false,
+    "blockProxy": false
+  },
   "ipintel": {
     "contact": "contact@example.org",
     "subdomain": "YOUR_GETIPINTEL_SUBDOMAIN",
@@ -27,18 +46,19 @@
     "expiryDays": 1,
     "freeLimit": 480
   },
-  "chatLogEnabled": true,
-  "sessionDomain": ".example.org",
-  "blockProxy": false,
-  "blockTor": false,
-  "turnstile": {
-    "enabled": true,
-    "failClosed": false,
-    "sessionTtl": 3600,
-    "sessionMaxPosts": 50,
-    "secret": "1x0000000000000000000000000000000AA"
+  "cookie": {
+    "sameSite": "None",
+    "secure": true,
+    "expires": 86400,
+    "domain": "",
+    "secret": "GENERATE_A_FRESH_RANDOM_STRING"
   },
-  "hashSecret": "GENERATE_A_FRESH_RANDOM_STRING",
-  "adminPassword": "GENERATE_A_FRESH_RANDOM_STRING",
+  "cors": {
+    "origin": ["https://localhost:3000"],
+    "credentials": true,
+    "maxAge": 86400,
+    "allowMethods": ["GET", "POST"]
+  },
+  "admins": [{ "username": "admin", "password": "GENERATE_A_FRESH_RANDOM_STRING" }],
   "lastfm": { "apikey": "", "secret": "" }
 }

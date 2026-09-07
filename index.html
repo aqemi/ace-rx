@@ -20,7 +20,7 @@
     img-src 'self' data: blob: https:;
     media-src https:;
     frame-src https://www.youtube-nocookie.com https://t.me https://challenges.cloudflare.com;
-    connect-src 'self' %VITE_WEB_URL% https://www.googleapis.com;
+    connect-src 'self' %VITE_WEB_URL% %VITE_LEGACY_API_URL% %VITE_API_URL% %VITE_WS_API_URL% https://www.googleapis.com;
     font-src 'self' data:;
     object-src 'none';
     base-uri 'self';
