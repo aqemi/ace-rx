@@ -22,6 +22,7 @@
 		"wrangler": "^4.128.0"
 	},
 	"dependencies": {
+		"@cf-wasm/photon": "^0.4.0",
 		"itty-router": "^5.0.24"
 	}
 }

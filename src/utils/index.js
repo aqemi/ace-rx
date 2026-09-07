@@ -29,6 +29,9 @@ export function updateState(prevState, nextState) {
   return { ...prevState, ...nextState };
 }
 
+// Attachments and avatars are served by the API worker, not the site. An
+// absolute url passes through, so pointing the API at a public R2 domain needs
+// no change here.
 export function resolveMediaUrl(url) {
   if (!url) {
     return url;
@@ -36,7 +39,7 @@ export function resolveMediaUrl(url) {
   if (/^https?:\/\//.test(url)) {
     return url;
   }
-  return `${import.meta.env.VITE_WEB_URL}${url}`;
+  return `${import.meta.env.VITE_API_URL}${url}`;
 }
 
 export function fixMimeType(filename, data) {

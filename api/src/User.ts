@@ -42,8 +42,7 @@ export class User {
 	}
 
 	private clientIp(request: Request): string {
-		request.cf
-		const ip = request.headers.get('CF-Connecting-IP') ?? '';
+		const ip = request.headers.get('CF-Connecting-IP') ?? '127.0.0.1';
 		return ip.includes(':') ? this.truncateIpv6(ip) : ip;
 	}
 

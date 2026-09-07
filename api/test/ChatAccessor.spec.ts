@@ -44,6 +44,21 @@ describe('ChatAccessor', () => {
 		});
 		expect(row.id).toBeGreaterThan(0);
 		expect(row.time).toBeCloseTo(Math.floor(Date.now() / 1000), -1);
+
+		const withPicture = await accessor().add(
+			message({
+				picture: { file: 'abc.jpg', filedata: '800x600 98.50 kB', width: 800, height: 600, thumbWidth: 235, thumbHeight: 176 },
+			}),
+		);
+
+		expect(withPicture).toMatchObject({
+			file: 'abc.jpg',
+			filedata: '800x600 98.50 kB',
+			image_width: 800,
+			image_height: 600,
+			thumb_width: 235,
+			thumb_height: 176,
+		});
 	});
 
 	it('list returns rows after lastId, oldest first, capped at the limit', async () => {
@@ -56,13 +71,17 @@ describe('ChatAccessor', () => {
 		expect(await accessor().list(b.id, 1)).toHaveLength(1);
 	});
 
-	it('prune keeps the newest N and leaves a shorter feed alone', async () => {
-		for (let i = 0; i < 5; i++) await accessor().add(message({ text: `m${i}` }));
+	it('prune keeps the newest N and reports the attachments it orphaned', async () => {
+		const picture = (file: string) => ({ file, filedata: '', width: 1, height: 1, thumbWidth: 1, thumbHeight: 1 });
+		await accessor().add(message({ text: 'm0', picture: picture('old.jpg') }));
+		for (let i = 1; i < 5; i++) await accessor().add(message({ text: `m${i}` }));
 
-		await accessor().prune(2);
+		// The DELETE ... RETURNING that hands PictureStore its cleanup list; rows
+		// without an attachment contribute nothing.
+		expect(await accessor().prune(2)).toEqual(['old.jpg']);
 		expect((await accessor().list(0, 50)).map((m) => m.text)).toEqual(['m3', 'm4']);
 
-		await accessor().prune(50);
+		expect(await accessor().prune(50)).toEqual([]);
 		expect((await accessor().list(0, 50)).map((m) => m.text)).toEqual(['m3', 'm4']);
 	});
 });

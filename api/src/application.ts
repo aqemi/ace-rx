@@ -3,6 +3,8 @@ import { User } from './User';
 import { ChatAccessor } from './chat/ChatAccessor';
 import { ChatManager } from './chat/ChatManager';
 import { MessageParser } from './chat/MessageParser';
+import { ImageTransformer } from './chat/ImageTransformer';
+import { PictureStore } from './chat/PictureStore';
 import type { WebSocketHibernationServer } from './WebSocketHibernationServer';
 
 export interface Application {
@@ -20,7 +22,17 @@ export function createApplication(request: Request, env: Env): Application {
 
 	const chatAccessor = new ChatAccessor(db);
 	const messageParser = new MessageParser(config);
-	const chatManager = new ChatManager(chatAccessor, config, messageParser, user, connectionManager);
+	const imageTransformer = new ImageTransformer(config);
+	const pictureStore = new PictureStore(env.BUCKET);
+	const chatManager = new ChatManager(
+		chatAccessor,
+		config,
+		messageParser,
+		user,
+		connectionManager,
+		imageTransformer,
+		pictureStore,
+	);
 
 	return {
 		chatManager,

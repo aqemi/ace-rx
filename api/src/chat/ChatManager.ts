@@ -3,14 +3,14 @@ import type { User } from '../User';
 import type { ChatAccessor, MessageRow, MessageType } from './ChatAccessor';
 import type { WebSocketHibernationServer } from '../WebSocketHibernationServer';
 import type { MessageParser } from './MessageParser';
-
-const MEDIA_BASE = '/pictures/';
+import type { ImageTransformer } from './ImageTransformer';
+import { thumbnailName, type PictureStore } from './PictureStore';
 
 export interface Picture {
 	name: string;
 	url: string;
 	thumbUrl: string;
-	/** Human-readable caption, e.g. '1920x1080 340 KB'. */
+	/** Human-readable filedata, e.g. '1920x1080 340 KB'. */
 	filedata: string | null;
 	width: number | null;
 	height: number | null;
@@ -36,7 +36,7 @@ export interface Message {
 
 export class EmptyMessageError extends Error {
 	public constructor() {
-		super('Пустое сообщение.');
+		super('Message is empty.');
 		this.name = 'EmptyMessageError';
 	}
 }
@@ -48,24 +48,32 @@ export class ChatManager {
 		private readonly parser: MessageParser,
 		private readonly user: User,
 		private readonly connections: DurableObjectStub<WebSocketHibernationServer>,
+		private readonly images: ImageTransformer,
+		private readonly pictures: PictureStore,
 	) {}
 
-	public async post(text: string): Promise<Message> {
+	public async post(text: string, file?: Blob | null): Promise<Message> {
 		const normalized = this.parser.normalize(text);
-		if (this.parser.isBlank(normalized)) {
+		// An attachment on its own is a post; only a message with neither is not.
+		if (!file && this.parser.isBlank(normalized)) {
 			throw new EmptyMessageError();
 		}
+
+		const picture = file ? await this.pictures.put(await this.images.transform(file)) : null;
 
 		const row = await this.messages.add({
 			text: normalized,
 			userId: this.user.id,
 			ip: this.user.ip,
 			asn: this.user.asn,
+			picture,
 		});
 		const message = this.toMessage(row);
 
 		await this.connections.broadcast({ event: 'chat.message', data: [message] });
-		await this.messages.prune(this.config.chat.size);
+
+		const orphaned = await this.messages.prune(this.config.chat.size);
+		await this.pictures.delete(orphaned, this.config.chat.image.thumbnail.format);
 
 		return message;
 	}
@@ -76,38 +84,31 @@ export class ChatManager {
 	}
 
 	private toMessage(row: MessageRow): Message {
+		const base = this.config.chat.image.baseUrl;
+
 		return {
 			id: row.id,
 			text: row.text,
 			type: row.type,
 			time: new Date(row.time * 1000).toISOString(),
 			userId: row.user_id,
-			avatar: row.avatar ? MEDIA_BASE + row.avatar : null,
+			avatar: row.avatar ? base + row.avatar : null,
 			picture: row.file ? this.toPicture(row, row.file) : null,
 		};
 	}
 
 	private toPicture(row: MessageRow, file: string): Picture {
+		const base = this.config.chat.image.baseUrl;
+
 		return {
 			name: file,
-			url: MEDIA_BASE + file,
-			thumbUrl: MEDIA_BASE + this.thumbName(file),
+			url: base + file,
+			thumbUrl: base + thumbnailName(file, this.config.chat.image.thumbnail.format),
 			filedata: row.filedata,
 			width: row.image_width,
 			height: row.image_height,
 			thumbWidth: row.thumb_width,
 			thumbHeight: row.thumb_height,
 		};
-	}
-
-	private thumbName(file: string): string {
-		const format = this.config.chat.image.thumbnail.format;
-		if (!format) {
-			return `min_${file}`;
-		}
-
-		const dot = file.lastIndexOf('.');
-		const base = dot === -1 ? file : file.slice(0, dot);
-		return `min_${base}.${format}`;
 	}
 }

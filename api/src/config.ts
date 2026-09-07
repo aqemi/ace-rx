@@ -30,15 +30,35 @@ export interface AppConfig {
 		/** Per-message avatars, re-encoded on upload. */
 		avatar: { format: string; width: number; height: number };
 		image: {
+			/**
+			 * Prefix the client puts in front of a stored filename. Relative keeps
+			 * attachments flowing through the Worker's own route; point it at a public
+			 * R2 custom domain to serve them straight off the CDN instead, at which
+			 * point that route can go.
+			 */
+			baseUrl: string;
 			maxFileSize: number;
 			maxWidth: number;
 			maxHeight: number;
+			/**
+			 * Decoding holds the whole bitmap as RGBA, so width x height x 4 bytes
+			 * has to fit an isolate capped at 128 MB alongside the upload itself.
+			 * A per-side limit cannot express that: 10000x10000 is 400 MB.
+			 */
+			maxPixels: number;
 			allowedExtensions: string[];
+			/** Re-encode JPEG originals so their EXIF (camera, GPS) never ships. */
+			stripExif: boolean;
+			/** 1-100, applied wherever a JPEG is written. */
+			jpegQuality: number;
 			thumbnail: {
 				width: number;
 				height: number;
-				/** Empty inherits the uploaded file's format. */
-				format: string;
+				/**
+				 * Empty inherits the uploaded file's format. Limited to what the wasm
+				 * encoder can write.
+				 */
+				format: '' | 'jpg' | 'jpeg' | 'png' | 'webp';
 			};
 		};
 		/** Messages kept in the live feed; older ones are pruned. */
@@ -180,14 +200,18 @@ export class Config implements AppConfig {
 				height: this.num(avatar.height, `${p}.avatar.height`),
 			},
 			image: {
+				baseUrl: this.str(image.baseUrl, `${p}.image.baseUrl`),
 				maxFileSize: this.num(image.maxFileSize, `${p}.image.maxFileSize`),
 				maxWidth: this.num(image.maxWidth, `${p}.image.maxWidth`),
 				maxHeight: this.num(image.maxHeight, `${p}.image.maxHeight`),
+				maxPixels: this.num(image.maxPixels, `${p}.image.maxPixels`),
 				allowedExtensions: this.strArray(image.allowedExtensions, `${p}.image.allowedExtensions`),
+				stripExif: this.bool(image.stripExif, `${p}.image.stripExif`),
+				jpegQuality: this.num(image.jpegQuality, `${p}.image.jpegQuality`),
 				thumbnail: {
 					width: this.num(thumbnail.width, `${p}.image.thumbnail.width`),
 					height: this.num(thumbnail.height, `${p}.image.thumbnail.height`),
-					format: this.str(thumbnail.format, `${p}.image.thumbnail.format`),
+					format: this.oneOf(thumbnail.format, `${p}.image.thumbnail.format`, ['', 'jpg', 'jpeg', 'png', 'webp']),
 				},
 			},
 			size: this.num(chat.size, `${p}.size`),

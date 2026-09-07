@@ -2,12 +2,9 @@ import React, { Component } from 'react';
 import CircularProgress from '@mui/material/CircularProgress';
 import IconButton from '@mui/material/IconButton';
 import BrokenImage from '@mui/icons-material/BrokenImage';
+import { resolveMediaUrl } from '../../utils';
 
 export default class AttachmentImage extends Component {
-  static prependUrl(url) {
-    return `${import.meta.env.VITE_WEB_URL}${url}`;
-  }
-
   constructor(props) {
     super(props);
     this.state = {
@@ -26,7 +23,7 @@ export default class AttachmentImage extends Component {
       };
       frame.onload = draw;
       frame.onerror = () => this.handleError();
-      frame.src = AttachmentImage.prependUrl(this.props.picture.thumbUrl);
+      frame.src = resolveMediaUrl(this.props.picture.thumbUrl);
       // On remount the thumbnail is already cached, so onload/onerror may never
       // fire — resolve straight away when the image is already complete.
       if (frame.complete) {
@@ -94,7 +91,7 @@ export default class AttachmentImage extends Component {
         )}
         {showImage && (
           <img
-            src={AttachmentImage.prependUrl(expanded ? picture.url : picture.thumbUrl)}
+            src={resolveMediaUrl(expanded ? picture.url : picture.thumbUrl)}
             alt='Изображение недоступно'
             style={{
               height: expanded ? null : `${picture.thumbHeight}px`,

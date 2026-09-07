@@ -16,10 +16,14 @@
     "message": { "maxLength": 2048 },
     "avatar": { "format": "jpeg", "width": 40, "height": 40 },
     "image": {
+      "baseUrl": "/pictures/",
       "maxFileSize": 10485760,
       "maxWidth": 10000,
       "maxHeight": 10000,
-      "allowedExtensions": ["jpg", "jpeg", "bmp", "gif", "png", "webp"],
+      "maxPixels": 16000000,
+      "allowedExtensions": ["jpg", "jpeg", "png", "webp"],
+      "stripExif": true,
+      "jpegQuality": 85,
       "thumbnail": { "width": 235, "height": 235, "format": "" }
     },
     "size": 50,
