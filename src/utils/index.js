@@ -110,3 +110,19 @@ export function formatDate(date) {
 
   return formatter.format(date);
 }
+
+// New Year's Eve and New Year's Day, the only two days the decorations are up
+function isNewYearHoliday(date = new Date()) {
+  const month = date.getMonth();
+  const day = date.getDate();
+
+  return (month === 11 && day === 31) || (month === 0 && day === 1);
+}
+
+// Set to 1 to keep the decorations up all year round, which is also the only
+// way to see them outside of the two days they are meant for
+const ALWAYS_ON = String(import.meta.env.VITE_WINTER_DECOR || '').trim() === '1';
+
+export function isWinterDecorEnabled(date = new Date()) {
+  return ALWAYS_ON || isNewYearHoliday(date);
+}

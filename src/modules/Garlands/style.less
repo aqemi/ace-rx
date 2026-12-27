@@ -1,0 +1,61 @@
+@import '../../style/colors';
+
+@garland-wire-width: 1px;
+@garland-glow-radius: 3px;
+@garland-twinkle-duration: 2.8s;
+// Above AppBar (1100), below Drawer (1200) and Dialog (1300)
+@garland-z-index: 1150;
+
+@garland-bulb-colors: #ff4fd8, #ffc400, #3ddc84, #40a9ff, #b36bff;
+
+.garlands {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: @garland-z-index;
+  pointer-events: none;
+  user-select: none;
+}
+
+// One unbroken stroke across the whole width, so the swags stay joined
+.garlands__wire {
+  fill: none;
+  stroke: var(--ace-garland-wire);
+  stroke-width: @garland-wire-width;
+}
+
+// Cap clamping the bulb onto the wire. It stays lit while the glass twinkles
+.garlands__cap {
+  stroke: var(--ace-garland-wire);
+  stroke-width: @garland-wire-width;
+}
+
+.garlands__glass {
+  fill: currentColor;
+  filter: drop-shadow(0 0 @garland-glow-radius currentColor);
+  animation: garland-twinkle @garland-twinkle-duration ease-in-out infinite;
+}
+
+each(@garland-bulb-colors, {
+  .garlands__bulb--@{index} {
+    color: @value;
+  }
+});
+
+// Opacity dims the bulb together with its glow, which keeps the twinkle on the
+// compositor instead of repainting the filter
+@keyframes garland-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garlands__glass {
+    animation: none;
+  }
+}

@@ -16,6 +16,7 @@ import { Container as LogPicker } from '../LogPicker';
 import { Container as BanManager } from '../BanManager';
 import { Container as VisitorStats } from '../VisitorStats';
 import { Container as AdminLogin } from '../AdminLogin';
+import { Container as Snowfall } from '../Snowfall';
 
 export default class Main extends Component {
   constructor(props) {
@@ -85,6 +86,7 @@ export default class Main extends Component {
           <BanManager />
           <VisitorStats />
           <AdminLogin />
+          <Snowfall />
         </div>
       </ThemeProvider>
     );

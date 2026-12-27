@@ -1,0 +1,51 @@
+@import '../../style/colors';
+
+// Just below the garlands (1150), above AppBar (1100)
+@snowfall-z-index: 1140;
+@snowfall-sway: 8px;
+
+.snowfall {
+  position: fixed;
+  inset: 0;
+  z-index: @snowfall-z-index;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.snowfall__flake {
+  position: absolute;
+  top: 0;
+  border-radius: 50%;
+  background-color: var(--ace-snow-color);
+  // Fall uses `translate` and sway uses `transform` so the two animations
+  // compose instead of overwriting each other, both on the compositor
+  animation-name: snow-fall, snow-sway;
+  animation-timing-function: linear, ease-in-out;
+  animation-iteration-count: infinite, infinite;
+}
+
+@keyframes snow-fall {
+  from {
+    translate: 0 -5vh;
+  }
+  to {
+    translate: 0 105vh;
+  }
+}
+
+@keyframes snow-sway {
+  0%,
+  100% {
+    transform: translateX(-@snowfall-sway);
+  }
+  50% {
+    transform: translateX(@snowfall-sway);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowfall {
+    display: none;
+  }
+}

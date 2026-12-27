@@ -14,7 +14,8 @@ const initialState = {
   showWebm: true,
   showTelegram: true,
   showReplies: true,
-  autoplayGifs: true
+  autoplayGifs: true,
+  winterDecor: true
 };
 
 export default function (state = initialState, action) {

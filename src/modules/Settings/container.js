@@ -1,6 +1,7 @@
 import { connect } from 'react-redux';
 import Component from './component';
 import * as actions from './actions';
+import { isWinterDecorEnabled } from '../../utils';
 
 function mapStateToProps(state) {
   return {
@@ -11,7 +12,9 @@ function mapStateToProps(state) {
     showWebm: state.settings.showWebm,
     showTelegram: state.settings.showTelegram,
     showReplies: state.settings.showReplies,
-    autoplayGifs: state.settings.autoplayGifs
+    autoplayGifs: state.settings.autoplayGifs,
+    winterDecor: state.settings.winterDecor,
+    showWinterDecor: isWinterDecorEnabled()
   };
 }
 

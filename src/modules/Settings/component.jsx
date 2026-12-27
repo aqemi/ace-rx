@@ -114,6 +114,24 @@ export default function Settings(props) {
             label='Автовоспроизведение GIF'
           />
         </div>
+
+        {props.showWinterDecor && (
+          <>
+            <Divider />
+
+            <div>
+              <FormControlLabel
+                control={(
+                  <Checkbox
+                    checked={props.winterDecor}
+                    onChange={(event) => props.set('winterDecor', event.target.checked)}
+                  />
+                )}
+                label='Снег'
+              />
+            </div>
+          </>
+        )}
       </DialogContent>
       <DialogActions>
         <Button onClick={props.close} color='primary'>
